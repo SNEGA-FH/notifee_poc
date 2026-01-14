@@ -1,50 +1,205 @@
-# Welcome to your Expo app 👋
+# NotifeeApp - React Native Expo 0.81.4 with Notifee & FCM
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A complete React Native Expo app demonstrating local and remote notifications using Notifee and Firebase Cloud Messaging (FCM) without using Notifee as an Expo plugin.
 
-## Get started
+## Features
 
-1. Install dependencies
+- ✅ **Local Notifications** - Display immediate notifications
+- ✅ **Scheduled Notifications** - Schedule notifications with delays (10+ seconds)
+- ✅ **FCM Integration** - Remote push notifications support
+- ✅ **Cross-platform** - Works on both iOS and Android
+- ✅ **All States Coverage** - Foreground, Background, and Kill states
+- ✅ **Manual Integration** - Notifee used without Expo plugins
 
-   ```bash
-   npm install
-   ```
+## Project Structure
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+NotifeeApp/
+├── app/
+│   ├── _layout.tsx              # App entry with notification initialization
+│   ├── (tabs)/
+│   │   ├── _layout.tsx          # Tab navigation layout
+│   │   └── index.tsx            # Home screen with notification buttons
+│   └── modal.tsx
+├── utils/
+│   └── notifee.ts               # Notifee utility functions
+├── services/
+│   └── notification-service.ts  # Complete notification service
+├── ANDROID_CONFIGURATION.md     # Android setup guide
+├── IOS_CONFIGURATION.md         # iOS setup guide
+├── package.json
+└── README.md
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Quick Start
 
-## Learn more
+### 1. Install Dependencies
+```bash
+npm install
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+### 2. Configure Platforms
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+#### Android
+1. Create Firebase project at [Firebase Console](https://console.firebase.google.com/)
+2. Add Android app with package name: `com.company.appname`
+3. Download `google-services.json` to `android/app/`
+4. Follow [ANDROID_CONFIGURATION.md](ANDROID_CONFIGURATION.md) for detailed setup
 
-## Join the community
+#### iOS
+1. Add iOS app to Firebase project with bundle ID: `com.company.appname`
+2. Download `GoogleService-Info.plist` to `ios/appname/`
+3. Enable Push Notifications in Xcode capabilities
+4. Follow [IOS_CONFIGURATION.md](IOS_CONFIGURATION.md) for detailed setup
 
-Join our community of developers creating universal apps.
+### 3. Prebuild & Run
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+# For Android
+npm run prebuild:android
+npm run android
+
+# For iOS
+npm run prebuild:ios
+npm run ios
+```
+
+## Usage
+
+### Home Screen Buttons
+
+The app includes two main buttons for testing notifications:
+
+#### 1. Display Immediate Notification 📬
+Click to show a local notification instantly.
+
+```typescript
+const handleDisplayNotification = async () => {
+  const notificationId = await notificationService.showNotification(
+    'Immediate Notification',
+    'This is a local notification displayed immediately!'
+  );
+};
+```
+
+#### 2. Schedule Notification (10s) ⏰
+Click to schedule a notification that will appear after 10 seconds.
+
+```typescript
+const handleScheduleNotification = async () => {
+  const notificationId = await notificationService.scheduleNotificationAfter10Seconds(
+    'Scheduled Notification',
+    'This notification was scheduled to appear after 10 seconds!'
+  );
+};
+```
+
+## API Reference
+
+### NotificationService Methods
+
+| Method | Description | Parameters |
+|--------|-------------|------------|
+| `initialize()` | Initialize notification service | - |
+| `showNotification(title, body, data?)` | Display immediate notification | title: string, body: string, data?: Record |
+| `scheduleNotification(title, body, milliseconds, data?)` | Schedule notification | title, body, delay in ms, data? |
+| `scheduleNotificationAfter10Seconds(title, body, data?)` | Schedule after 10s | title, body, data? |
+| `cancelNotification(id)` | Cancel specific notification | notificationId: string |
+| `cancelAllNotifications()` | Cancel all notifications | - |
+| `getFCMToken()` | Get device FCM token | - |
+| `getSettings()` | Get notification settings | - |
+| `openSettings()` | Open system notification settings | - |
+
+## Notification States Coverage
+
+### Foreground State
+- Notifications displayed using Notifee's `displayNotification()`
+- Handled by `onForegroundEvent` listener
+- Automatically shown even when app is active
+
+### Background State
+- Notifications handled by FCM background message handler
+- Notifee displays notifications via event listeners
+- Works when app is in background (not killed)
+
+### Kill State
+- **Android**: FCM high-priority messages wake the app
+- **iOS**: Remote notifications handled by system
+- Requires proper FCM configuration for reliable delivery
+
+## Do You Need FCM?
+
+### ✅ FCM is REQUIRED for:
+- Remote push notifications from server
+- Kill-state reliable delivery
+- Cross-platform push (iOS + Android)
+
+### ❌ FCM is NOT required for:
+- Local notifications only
+- Scheduled notifications
+- Foreground/background notifications from app
+
+## Troubleshooting
+
+### Common Issues
+
+#### Notifications not showing?
+1. Check notification permissions are granted
+2. Verify notification channel is created (Android)
+3. Check console for errors: `adb logcat | grep -i notifee`
+
+#### FCM not receiving?
+1. Verify google-services.json/GoogleService-Info.plist is correct
+2. Check package name matches Firebase configuration
+3. Ensure Firebase is configured before requesting token
+
+#### Scheduled notifications delayed?
+- Android 12+ has strict background restrictions
+- Use exact alarm permission for precise timing
+- Test with app in foreground first
+
+### Debug Commands
+
+```bash
+# Check Android notifications
+adb logcat | grep -E "(notifee|firebase|messaging)"
+
+# Clear all notifications
+adb shell pm clear com.notifeeapp
+
+# iOS simulator notifications
+xcrun simctl push <device> com.notifeeapp '{"aps":{"alert":"test"}}'
+```
+
+## Dependencies
+
+| Package | Version | Purpose |
+|---------|---------|---------|
+| @notifee/react-native | ^9.1.8 | Local & push notifications |
+| @react-native-firebase/app | ^23.8.2 | Firebase core |
+| @react-native-firebase/messaging | ^23.8.2 | FCM push notifications |
+| expo-notifications | ^0.32.16 | Expo notification permissions |
+
+## Scripts
+
+```bash
+npm start              # Start Expo dev server
+npm run android        # Run on Android
+npm run ios            # Run on iOS
+npm run prebuild:ios   # Prebuild iOS (required after native config changes)
+npm run prebuild:android # Prebuild Android
+npm run build:ios      # Build for App Store (requires EAS)
+npm run build:android  # Build for Play Store (requires EAS)
+```
+
+## Resources
+
+- [Notifee Documentation](https://notifee.app/react-native/docs)
+- [Firebase Cloud Messaging](https://firebase.google.com/docs/cloud-messaging)
+- [React Native Firebase](https://rnfirebase.io/messaging/usage)
+- [Expo Prebuild](https://docs.expo.dev/workflow/prebuild/)
+
+## License
+
+MIT
+
